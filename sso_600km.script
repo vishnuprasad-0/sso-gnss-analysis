@@ -1,0 +1,41 @@
+% Sun-synchronous orbit, 600 km (provisional), descending node 10:30 local time
+% Model: J2 only, no drag, no solar radiation pressure
+
+Create Spacecraft Sat;
+Sat.DateFormat = UTCGregorian;
+Sat.Epoch = '01 Jan 2027 12:00:00.000';
+Sat.CoordinateSystem = EarthMJ2000Eq;
+Sat.DisplayStateType = Keplerian;
+Sat.SMA  = 6978.1363;   % Earth radius 6378.1363 km + 600 km
+Sat.ECC  = 0.0001;
+Sat.INC  = 97.7877;     % deg
+Sat.RAAN = 78.4147;     % deg, ascending node at 22:30 mean local time
+Sat.AOP  = 0;
+Sat.TA   = 0;
+
+Create ForceModel J2Only;
+J2Only.CentralBody = Earth;
+J2Only.PrimaryBodies = {Earth};
+J2Only.GravityField.Earth.PotentialFile = 'JGM2.cof';
+J2Only.GravityField.Earth.Degree = 2;
+J2Only.GravityField.Earth.Order = 0;
+J2Only.Drag = None;
+J2Only.SRP = Off;
+
+Create Propagator Prop;
+Prop.FM = J2Only;
+Prop.Type = RungeKutta89;
+Prop.InitialStepSize = 30;
+Prop.MaxStep = 30;
+Prop.Accuracy = 1e-12;
+
+Create GroundTrackPlot Track;
+Track.Add = {Sat, Earth};
+
+Create ReportFile Rep;
+Rep.Filename = 'sso_600km.txt';
+Rep.Add = {Sat.UTCGregorian, Sat.ElapsedDays, Sat.Earth.Latitude, Sat.Earth.Longitude, ...
+           Sat.Earth.Altitude, Sat.EarthMJ2000Eq.RAAN, Sat.EarthMJ2000Eq.INC, Sat.Earth.SMA};
+
+BeginMissionSequence;
+Propagate Prop(Sat) {Sat.ElapsedDays = 30};
